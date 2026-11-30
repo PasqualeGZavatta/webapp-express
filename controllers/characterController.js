@@ -123,7 +123,23 @@ export async function store(req, res) {
 //UPDATE
 export async function update(req, res) {
   const urlId = Number(req.params.id);
-  const { name, current_level, current_hp, raceId } = req.body;
+  const {
+    name,
+    current_level,
+    current_hp,
+    status,
+    campaign_name,
+    campaign_type,
+    death_scene,
+    background_name,
+    origin_feat,
+    personality_traits,
+    ideals,
+    bonds,
+    flaws,
+    backstory,
+    raceId,
+  } = req.body;
 
   //Validazioni:
   //id:
@@ -187,6 +203,21 @@ export async function update(req, res) {
       name: name !== undefined ? name.trim() : undefined,
       current_level,
       current_hp,
+
+      //inizio di post modifica esagerata
+      status,
+      campaign_name,
+      campaign_type,
+      death_scene,
+      background_name,
+      origin_feat,
+      personality_traits,
+      ideals,
+      bonds,
+      flaws,
+      backstory,
+      //fine di post modifica esagerata
+
       raceId,
     },
 
