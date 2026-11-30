@@ -15,10 +15,18 @@ export async function index(req, res) {
     select: {
       id: true,
       name: true,
-      race: true,
-      classes: true,
-      level: true,
-      hp: true,
+      current_level: true,
+      current_hp: true,
+      status: true,
+      campaign_name: true,
+      race: { select: { name: true } },
+      characterLevels: {
+        select: {
+          class_level: true,
+          subclass_name: true,
+          class: { select: { name: true } },
+        },
+      },
     },
   });
 
@@ -41,9 +49,27 @@ export async function show(req, res) {
     select: {
       id: true,
       name: true,
-      race: true,
-      classes: true,
-      level: true,
+      current_level: true,
+      current_hp: true,
+      status: true,
+      campaign_name: true,
+      campaign_type: true,
+      death_scene: true,
+      background_name: true,
+      origin_feat: true,
+      personality_traits: true,
+      ideals: true,
+      bonds: true,
+      flaws: true,
+      backstory: true,
+      race: { select: { name: true } },
+      characterLevels: {
+        select: {
+          class_level: true,
+          subclass_name: true,
+          class: { select: { name: true } },
+        },
+      },
     },
 
     where: {
@@ -61,12 +87,12 @@ export async function show(req, res) {
 
 //STORE
 export async function store(req, res) {
-  const { name, level, hp } = req.body;
+  const { name, current_level, current_hp } = req.body;
 
   //EQUIVALENTE NON DESTRUTTURATO
   // const charName = req.body.name;
-  // const charLevel = Number(req.body.level);
-  // const charHp = Number(req.body.hp);
+  // const charCurrentLevel = Number(req.body.current_level);
+  // const charCurrentHp = Number(req.body.current_hp);
 
   //Validazioni:
   //il typeof andrebbe messo per primo
@@ -75,10 +101,10 @@ export async function store(req, res) {
     return sendError(res, 400, "Invalid name Format");
   }
 
-  if (level <= 0 || !Number.isInteger(level)) {
+  if (current_level <= 0 || !Number.isInteger(current_level)) {
     return sendError(res, 400, "Invalid level number");
   }
-  if (hp <= 0 || !Number.isInteger(hp)) {
+  if (current_hp <= 0 || !Number.isInteger(current_hp)) {
     return sendError(res, 400, "Invalid Hp number");
   }
 
@@ -86,8 +112,8 @@ export async function store(req, res) {
     data: {
       //qui è req.body.whatever perchè non li prendo dall'url ma da corpo della richiesta post
       name: name.trim(),
-      level,
-      hp,
+      current_level,
+      current_hp,
     },
   });
 
@@ -97,7 +123,7 @@ export async function store(req, res) {
 //UPDATE
 export async function update(req, res) {
   const urlId = Number(req.params.id);
-  const { name, level, hp, raceId, classes } = req.body;
+  const { name, current_level, current_hp, raceId } = req.body;
 
   //Validazioni:
   //id:
@@ -118,17 +144,17 @@ export async function update(req, res) {
     }
   }
 
-  //level
-  if (level !== undefined) {
-    if (!Number.isInteger(level) || level <= 0) {
+  //current_level
+  if (current_level !== undefined) {
+    if (!Number.isInteger(current_level) || current_level <= 0) {
       return sendError(res, 400, "Invalid number type (must be a number > 0)");
     }
   }
 
-  //hp
+  //current_hp
   //in futuro cambiare i valori di hp che siano come minimo l'hit die del primo elemento dell'array delle classi + modificatore costituzione
-  if (hp !== undefined) {
-    if (!Number.isInteger(hp) || hp <= 0) {
+  if (current_hp !== undefined) {
+    if (!Number.isInteger(current_hp) || current_hp <= 0) {
       return sendError(res, 400, "Invalid number type (must be a number > 0)");
     }
   }
@@ -159,19 +185,18 @@ export async function update(req, res) {
       // il campo ha inviato name nel body? è diverso quindi da undefined? se si allora metti name.trim()
       //se no undefined
       name: name !== undefined ? name.trim() : undefined,
-      level,
-      hp,
+      current_level,
+      current_hp,
       raceId,
     },
 
-    //ora voglio includere la tabella classes per ora
+    //ora voglio includere characterLevels per avere classi e livelli del personaggio
     include: {
-      classes: {
-        // della tabella classes SOLO il nome voglio che compaia
-
-        //al momento non funziona perchè non ho ancora creato classi e vedremo poi come fare (spero)
+      characterLevels: {
         select: {
-          name: true,
+          class_level: true,
+          subclass_name: true,
+          class: { select: { name: true } },
         },
       },
     },
