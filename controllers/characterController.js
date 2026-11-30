@@ -18,6 +18,7 @@ export async function index(req, res) {
       race: true,
       classes: true,
       level: true,
+      hp: true,
     },
   });
 

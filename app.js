@@ -2,9 +2,16 @@ import express from "express";
 import charactersRouter from "./routes/charactersRouter.js";
 import errorsHandler from "./middlewares/errorsHandler.js";
 import notFound from "./middlewares/notFound.js";
+import cors from "cors";
 //COSTANTI
 
 const app = express();
+
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+  }),
+);
 
 //vedi se nell'env l'APP_PORT c'è e si potra collegare senno prendi la 3000
 const port = process.env.APP_PORT || 3000;
