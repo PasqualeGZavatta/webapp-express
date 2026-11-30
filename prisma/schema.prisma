@@ -13,16 +13,30 @@ datasource db {
 }
 
 model Character {
-  id        Int      @id @default(autoincrement())
-  name      String   @default("")
-  level     Int      @default(1)
-  hp        Int      @db.Int
   //i punti interrogativi sono se voglio creare pg senza razza in fase di testing
-  race      Race?    @relation(fields: [raceId], references: [id])
-  raceId    Int?
-  classes   Class[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+
+  id                 Int     @id @default(autoincrement())
+  name               String  @default("")
+  campaign_name      String?
+  campaign_type      String? @default("campaign") // oneshot / campaign
+  status             String? @default("inactive") // idea / inactive / active / dead
+  death_scene        String? @db.Text
+  background_name    String? @db.VarChar(20)
+  origin_feat        String?
+  current_level      Int?    @default(1)
+  personality_traits String? @db.Text
+  ideals             String? @db.Text
+  bonds              String? @db.Text
+  flaws              String? @db.Text
+  backstory          String? @db.Text
+  current_hp         Int?    @db.Int
+
+  race   Race? @relation(fields: [raceId], references: [id])
+  raceId Int?
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  characterLevels CharacterLevel[]
 }
 
 model Class {
@@ -30,20 +44,51 @@ model Class {
   name   String @unique
   hitDie Int
 
-  character Character[]
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  //è Text e non VarChar perchè deve contenere l'elenco delle sottoclassi 
+  subclasses String @db.Text
+
+  characterLevels CharacterLevel[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Race {
-  id         Int         @id @default(autoincrement())
-  name       String      @unique
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
   //default speed è 25 feet
-  speed      Int         @default(25)
-  size       String      @default("Medium")
+  speed Int    @default(25)
+  size  String @default("Medium")
+
   //metto il ? perchè potrebbe diventare troppo complesso per ora e aggiungere un altro model solo per i tratti etc
-  traits     String?     @db.Text
+  traits String? @db.Text
+
   characters Character[]
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CharacterLevel {
+  id Int @id @default(autoincrement())
+
+  //da mettere forse in futuro
+  //character_level Int       @default(1)
+
+  class_level    Int     @default(1)
+  subclass_name  String?
+  class_spells   String? @db.Text
+  class_features String? @db.Text
+
+  // collegamento al character
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  characterId Int
+
+  // collegamento alla classe 
+  class   Class @relation(fields: [classId], references: [id])
+  classId Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
