@@ -4,6 +4,7 @@ import errorsHandler from "./middlewares/errorsHandler.js";
 import notFound from "./middlewares/notFound.js";
 import cors from "cors";
 import racesRouter from "./routes/racesRouter.js";
+import classesRouter from "./routes/classesRouter.js";
 //COSTANTI
 
 const app = express();
@@ -25,6 +26,7 @@ const port = process.env.APP_PORT || 3000;
 app.use(express.json());
 app.use("/characters", charactersRouter);
 app.use("/races", racesRouter);
+app.use("/classes", classesRouter);
 
 //ROUTES
 app.get("/", (req, res) => {
