@@ -9,6 +9,8 @@ const sendError = (res, status, message) =>
     error: message,
   });
 
+const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
+
 //INDEX
 export async function index(req, res) {
   const classesList = await prisma.class.findMany({
@@ -16,6 +18,7 @@ export async function index(req, res) {
       id: true,
       name: true,
       hitDie: true,
+      color_class: true,
       subclasses: true,
     },
   });
@@ -39,6 +42,7 @@ export async function show(req, res) {
       id: true,
       name: true,
       hitDie: true,
+      color_class: true,
       subclasses: true,
     },
 
@@ -57,7 +61,7 @@ export async function show(req, res) {
 
 //STORE
 export async function store(req, res) {
-  const { name, hitDie, subclasses } = req.body;
+  const { name, hitDie, color_class, subclasses } = req.body;
 
   //Validazioni:
 
@@ -71,6 +75,14 @@ export async function store(req, res) {
     return sendError(res, 400, "Invalid hitDie number");
   }
 
+  //color_class: obbligatorio, colore esadecimale #RRGGBB
+  if (
+    typeof color_class !== "string" ||
+    !HEX_COLOR_REGEX.test(color_class.trim())
+  ) {
+    return sendError(res, 400, "Invalid color_class Format (must be #RRGGBB)");
+  }
+
   //subclasses: obbligatorio, stringa
   if (typeof subclasses !== "string") {
     return sendError(res, 400, "Invalid subclasses Format");
@@ -80,6 +92,7 @@ export async function store(req, res) {
     data: {
       name: name.trim(),
       hitDie,
+      color_class: color_class.trim(),
       subclasses,
     },
   });
@@ -90,7 +103,7 @@ export async function store(req, res) {
 //UPDATE
 export async function update(req, res) {
   const urlId = Number(req.params.id);
-  const { name, hitDie, subclasses } = req.body;
+  const { name, hitDie, color_class, subclasses } = req.body;
 
   //Validazioni:
 
@@ -118,6 +131,20 @@ export async function update(req, res) {
     }
   }
 
+  //color_class
+  if (color_class !== undefined) {
+    if (
+      typeof color_class !== "string" ||
+      !HEX_COLOR_REGEX.test(color_class.trim())
+    ) {
+      return sendError(
+        res,
+        400,
+        "Invalid color_class type (must be #RRGGBB)",
+      );
+    }
+  }
+
   //subclasses
   if (subclasses !== undefined) {
     if (typeof subclasses !== "string") {
@@ -132,6 +159,7 @@ export async function update(req, res) {
       //se no undefined
       name: name !== undefined ? name.trim() : undefined,
       hitDie,
+      color_class: color_class !== undefined ? color_class.trim() : undefined,
       subclasses,
     },
 

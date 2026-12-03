@@ -34,20 +34,24 @@ model Character {
   race   Race? @relation(fields: [raceId], references: [id])
   raceId Int?
 
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  characterLevels CharacterLevel[]
+  //relazione molti-a-molti diretta tra Character e Class (join table implicita _CharacterToClass)
+  classes Class[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Class {
-  id     Int    @id @default(autoincrement())
-  name   String @unique
-  hitDie Int
+  id          Int    @id @default(autoincrement())
+  name        String @unique
+  hitDie      Int
+  color_class String @unique
 
   //è Text e non VarChar perchè deve contenere l'elenco delle sottoclassi 
   subclasses String @db.Text
 
-  characterLevels CharacterLevel[]
+  //lato inverso della relazione molti-a-molti con Character
+  characters Character[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -70,25 +74,26 @@ model Race {
   updatedAt DateTime @updatedAt
 }
 
-model CharacterLevel {
-  id Int @id @default(autoincrement())
-
-  //da mettere forse in futuro
-  //character_level Int       @default(1)
-
-  class_level    Int     @default(1)
-  subclass_name  String?
-  class_spells   String? @db.Text
-  class_features String? @db.Text
-
-  // collegamento al character
-  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
-  characterId Int
-
-  // collegamento alla classe 
-  class   Class @relation(fields: [classId], references: [id])
-  classId Int
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
+// COMMENTATO: la relazione con Class ora è molti-a-molti diretta (Character.classes / Class.characters)
+// model CharacterLevel {
+//   id Int @id @default(autoincrement())
+//
+//   //da mettere forse in futuro
+//   //character_level Int       @default(1)
+//
+//   class_level    Int     @default(1)
+//   subclass_name  String?
+//   class_spells   String? @db.Text
+//   class_features String? @db.Text
+//
+//   // collegamento al character
+//   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+//   characterId Int
+//
+//   // collegamento alla classe 
+//   class   Class @relation(fields: [classId], references: [id])
+//   classId Int
+//
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }

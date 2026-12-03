@@ -20,12 +20,8 @@ export async function index(req, res) {
       status: true,
       campaign_name: true,
       race: { select: { name: true } },
-      characterLevels: {
-        select: {
-          class_level: true,
-          subclass_name: true,
-          class: { select: { name: true } },
-        },
+      classes: {
+        select: { id: true, name: true, hitDie: true, color_class: true },
       },
     },
   });
@@ -63,12 +59,8 @@ export async function show(req, res) {
       flaws: true,
       backstory: true,
       race: { select: { name: true } },
-      characterLevels: {
-        select: {
-          class_level: true,
-          subclass_name: true,
-          class: { select: { name: true } },
-        },
+      classes: {
+        select: { id: true, name: true, hitDie: true, color_class: true },
       },
     },
 
@@ -87,37 +79,59 @@ export async function show(req, res) {
 
 //STORE
 export async function store(req, res) {
-  const { name, current_level, current_hp } = req.body;
-
-  //EQUIVALENTE NON DESTRUTTURATO
-  // const charName = req.body.name;
-  // const charCurrentLevel = Number(req.body.current_level);
-  // const charCurrentHp = Number(req.body.current_hp);
+  const { name, raceId, classId } = req.body;
 
   //Validazioni:
-  //il typeof andrebbe messo per primo
 
+  //name: obbligatorio, stringa non vuota
   if (typeof name !== "string" || !name || name.trim().length === 0) {
     return sendError(res, 400, "Invalid name Format");
   }
 
-  if (current_level <= 0 || !Number.isInteger(current_level)) {
-    return sendError(res, 400, "Invalid level number");
+  //classId: obbligatorio, intero > 0 e deve esistere nel db
+  if (!Number.isInteger(classId) || classId <= 0) {
+    return sendError(res, 400, "Invalid classId number");
   }
-  if (current_hp <= 0 || !Number.isInteger(current_hp)) {
-    return sendError(res, 400, "Invalid Hp number");
+
+  const classExists = await prisma.class.findUnique({
+    where: { id: classId },
+    select: { id: true },
+  });
+  if (!classExists) {
+    return sendError(res, 404, "Class id not in the db");
+  }
+
+  //raceId: opzionale, se presente deve essere un intero > 0 ed esistere nel db
+  if (raceId !== undefined && raceId !== null) {
+    if (!Number.isInteger(raceId) || raceId <= 0) {
+      return sendError(res, 400, "Invalid raceId number");
+    }
+
+    const raceExists = await prisma.race.findUnique({
+      where: { id: raceId },
+      select: { id: true },
+    });
+    if (!raceExists) {
+      return sendError(res, 404, "Race id not in the db");
+    }
   }
 
   const newCharacter = await prisma.character.create({
     data: {
-      //qui è req.body.whatever perchè non li prendo dall'url ma da corpo della richiesta post
       name: name.trim(),
-      current_level,
-      current_hp,
+      raceId: raceId ?? null,
+      //collega la classe scelta tramite la join table molti-a-molti
+      classes: { connect: { id: classId } },
+    },
+    include: {
+      race: { select: { id: true, name: true } },
+      classes: {
+        select: { id: true, name: true, hitDie: true, color_class: true },
+      },
     },
   });
 
-  res.json(newCharacter);
+  res.status(201).json(newCharacter);
 }
 
 //UPDATE
@@ -221,14 +235,11 @@ export async function update(req, res) {
       raceId,
     },
 
-    //ora voglio includere characterLevels per avere classi e livelli del personaggio
+    //ora voglio includere le classi del personaggio (relazione molti-a-molti)
     include: {
-      characterLevels: {
-        select: {
-          class_level: true,
-          subclass_name: true,
-          class: { select: { name: true } },
-        },
+      race: { select: { id: true, name: true } },
+      classes: {
+        select: { id: true, name: true, hitDie: true, color_class: true },
       },
     },
     where: {
