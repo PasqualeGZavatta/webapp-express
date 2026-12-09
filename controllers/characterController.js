@@ -59,6 +59,7 @@ export async function show(req, res) {
       bonds: true,
       flaws: true,
       backstory: true,
+      image: true,
       race: { select: { id: true, name: true } },
       classes: {
         select: { id: true, name: true, hitDie: true, color_class: true },
@@ -151,6 +152,7 @@ export async function store(req, res) {
 //UPDATE
 export async function update(req, res) {
   const urlId = Number(req.params.id);
+
   const {
     name,
     current_level,
@@ -169,6 +171,18 @@ export async function update(req, res) {
     raceId,
     classId,
   } = req.body;
+
+  //se non arriva un nuovo file, lascio l'immagine attuale (undefined = non toccarla)
+  const image = req.file ? `uploads/${req.file.filename}` : undefined;
+
+  //conversione dei campi numerici: con form-data arrivano come stringhe
+  const levelNum =
+    current_level !== undefined ? Number(current_level) : undefined;
+  const hpNum = current_hp !== undefined ? Number(current_hp) : undefined;
+  const raceIdNum =
+    raceId !== undefined && raceId !== null ? Number(raceId) : undefined;
+  const classIdNum =
+    classId !== undefined && classId !== null ? Number(classId) : undefined;
 
   //Validazioni:
   //id:
@@ -190,30 +204,30 @@ export async function update(req, res) {
   }
 
   //current_level
-  if (current_level !== undefined) {
-    if (!Number.isInteger(current_level) || current_level <= 0) {
+  if (levelNum !== undefined) {
+    if (!Number.isInteger(levelNum) || levelNum <= 0) {
       return sendError(res, 400, "Invalid number type (must be a number > 0)");
     }
   }
 
   //current_hp
   //in futuro cambiare i valori di hp che siano come minimo l'hit die del primo elemento dell'array delle classi + modificatore costituzione
-  if (current_hp !== undefined) {
-    if (!Number.isInteger(current_hp) || current_hp <= 0) {
+  if (hpNum !== undefined) {
+    if (!Number.isInteger(hpNum) || hpNum <= 0) {
       return sendError(res, 400, "Invalid number type (must be a number > 0)");
     }
   }
 
   //raceId
 
-  if (raceId !== undefined && raceId !== null) {
-    if (!Number.isInteger(raceId) || raceId <= 0) {
+  if (raceIdNum !== undefined) {
+    if (!Number.isInteger(raceIdNum) || raceIdNum <= 0) {
       return sendError(res, 400, "Invalid raceid number");
     }
 
     const race = await prisma.race.findUnique({
       where: {
-        id: raceId,
+        id: raceIdNum,
       },
       select: {
         name: true,
@@ -225,13 +239,13 @@ export async function update(req, res) {
   }
 
   //classId
-  if (classId !== undefined && classId !== null) {
-    if (!Number.isInteger(classId) || classId <= 0) {
+  if (classIdNum !== undefined) {
+    if (!Number.isInteger(classIdNum) || classIdNum <= 0) {
       return sendError(res, 400, "Invalid classId number");
     }
 
     const classExists = await prisma.class.findUnique({
-      where: { id: classId },
+      where: { id: classIdNum },
       select: { id: true },
     });
     if (!classExists) {
@@ -245,8 +259,9 @@ export async function update(req, res) {
       // il campo ha inviato name nel body? è diverso quindi da undefined? se si allora metti name.trim()
       //se no undefined
       name: name !== undefined ? name.trim() : undefined,
-      current_level,
-      current_hp,
+      current_level: levelNum,
+      current_hp: hpNum,
+      image,
 
       //inizio di post modifica esagerata
       status,
@@ -262,11 +277,9 @@ export async function update(req, res) {
       backstory,
       //fine di post modifica esagerata
 
-      raceId,
+      raceId: raceIdNum,
       classes:
-        classId !== undefined && classId !== null
-          ? { set: [{ id: classId }] }
-          : undefined,
+        classIdNum !== undefined ? { set: [{ id: classIdNum }] } : undefined,
     },
 
     //ora voglio includere le classi del personaggio (relazione molti-a-molti)
