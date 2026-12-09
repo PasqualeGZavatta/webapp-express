@@ -20,6 +20,7 @@ export async function index(req, res) {
       status: true,
       campaign_name: true,
       race: { select: { name: true } },
+
       classes: {
         select: { id: true, name: true, hitDie: true, color_class: true },
       },
@@ -81,6 +82,13 @@ export async function show(req, res) {
 export async function store(req, res) {
   const { name, raceId, classId, status } = req.body;
 
+  const image = req.file ? `uploads/${req.file.filename}` : null;
+
+  //conversione dei campi numerici: con form-data arrivano come stringhe
+  const classIdNum = Number(classId);
+  const raceIdNum =
+    raceId !== undefined && raceId !== null ? Number(raceId) : null;
+
   //Validazioni:
 
   //name: obbligatorio, stringa non vuota
@@ -89,12 +97,12 @@ export async function store(req, res) {
   }
 
   //classId: obbligatorio, intero > 0 e deve esistere nel db
-  if (!Number.isInteger(classId) || classId <= 0) {
+  if (!Number.isInteger(classIdNum) || classIdNum <= 0) {
     return sendError(res, 400, "Invalid classId number");
   }
 
   const classExists = await prisma.class.findUnique({
-    where: { id: classId },
+    where: { id: classIdNum },
     select: { id: true },
   });
   if (!classExists) {
@@ -102,13 +110,13 @@ export async function store(req, res) {
   }
 
   //raceId: opzionale, se presente deve essere un intero > 0 ed esistere nel db
-  if (raceId !== undefined && raceId !== null) {
-    if (!Number.isInteger(raceId) || raceId <= 0) {
+  if (raceIdNum !== null) {
+    if (!Number.isInteger(raceIdNum) || raceIdNum <= 0) {
       return sendError(res, 400, "Invalid raceId number");
     }
 
     const raceExists = await prisma.race.findUnique({
-      where: { id: raceId },
+      where: { id: raceIdNum },
       select: { id: true },
     });
     if (!raceExists) {
@@ -123,10 +131,11 @@ export async function store(req, res) {
   const newCharacter = await prisma.character.create({
     data: {
       name: name.trim(),
-      raceId: raceId ?? null,
+      raceId: raceIdNum,
       //collega la classe scelta tramite la join table molti-a-molti
-      classes: { connect: { id: classId } },
+      classes: { connect: { id: classIdNum } },
       status,
+      image,
     },
     include: {
       race: { select: { id: true, name: true } },
