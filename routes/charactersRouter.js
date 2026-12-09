@@ -7,6 +7,7 @@ import sendError, {
   store,
   update,
 } from "../controllers/characterController.js";
+import upload from "../middlewares/upload.js";
 
 const router = express.Router();
 
@@ -22,10 +23,10 @@ router.get("/", index);
 router.get("/:id", show);
 
 //STORE
-router.post("/", store);
+router.post("/", upload.single("image"), store);
 
 //UPDATE
-router.patch("/:id", update);
+router.patch("/:id", upload.single("image"), update);
 
 //DESTROY
 router.delete("/:id", destroy);

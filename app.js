@@ -22,6 +22,9 @@ const port = process.env.APP_PORT || 3000;
 
 //intercetta le richieste HTTP e converte il body che arriva in json in un oggetto JS che possiamo prendere con req.body
 
+//middleware public . Perchè?
+app.use(express.static("public"));
+
 //RIVEDERE QUESTO E LINEA  7
 app.use(express.json());
 app.use("/characters", charactersRouter);
