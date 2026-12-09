@@ -58,7 +58,7 @@ export async function show(req, res) {
       bonds: true,
       flaws: true,
       backstory: true,
-      race: { select: { name: true } },
+      race: { select: { id: true, name: true } },
       classes: {
         select: { id: true, name: true, hitDie: true, color_class: true },
       },
@@ -79,7 +79,7 @@ export async function show(req, res) {
 
 //STORE
 export async function store(req, res) {
-  const { name, raceId, classId } = req.body;
+  const { name, raceId, classId, status } = req.body;
 
   //Validazioni:
 
@@ -116,12 +116,17 @@ export async function store(req, res) {
     }
   }
 
+  if (typeof status !== "string" || !status || status.trim().length === 0) {
+    return sendError(res, 400, "Invalid status Format");
+  }
+
   const newCharacter = await prisma.character.create({
     data: {
       name: name.trim(),
       raceId: raceId ?? null,
       //collega la classe scelta tramite la join table molti-a-molti
       classes: { connect: { id: classId } },
+      status,
     },
     include: {
       race: { select: { id: true, name: true } },
@@ -153,6 +158,7 @@ export async function update(req, res) {
     flaws,
     backstory,
     raceId,
+    classId,
   } = req.body;
 
   //Validazioni:
@@ -209,6 +215,21 @@ export async function update(req, res) {
     }
   }
 
+  //classId
+  if (classId !== undefined && classId !== null) {
+    if (!Number.isInteger(classId) || classId <= 0) {
+      return sendError(res, 400, "Invalid classId number");
+    }
+
+    const classExists = await prisma.class.findUnique({
+      where: { id: classId },
+      select: { id: true },
+    });
+    if (!classExists) {
+      return sendError(res, 404, "Class id not in the db");
+    }
+  }
+
   const changedCharacter = await prisma.character.update({
     data: {
       // vuol dire questo:
@@ -233,6 +254,10 @@ export async function update(req, res) {
       //fine di post modifica esagerata
 
       raceId,
+      classes:
+        classId !== undefined && classId !== null
+          ? { set: [{ id: classId }] }
+          : undefined,
     },
 
     //ora voglio includere le classi del personaggio (relazione molti-a-molti)
