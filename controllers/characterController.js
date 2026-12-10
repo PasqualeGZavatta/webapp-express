@@ -1,4 +1,6 @@
+import path from "path";
 import prisma from "../libs/prismaClient.js";
+import fs from "fs/promises";
 
 //Utilities
 
@@ -19,6 +21,7 @@ export async function index(req, res) {
       current_hp: true,
       status: true,
       campaign_name: true,
+      image: true,
       race: { select: { name: true } },
 
       classes: {
@@ -176,6 +179,7 @@ export async function update(req, res) {
   const image = req.file ? `uploads/${req.file.filename}` : undefined;
 
   //conversione dei campi numerici: con form-data arrivano come stringhe
+  //cio che prima era current_level current_hp cambia cosi come cambiano le validazioni che vedono il current_level diventare levelNum
   const levelNum =
     current_level !== undefined ? Number(current_level) : undefined;
   const hpNum = current_hp !== undefined ? Number(current_hp) : undefined;
@@ -310,6 +314,15 @@ export async function destroy(req, res) {
     },
   });
 
+  //rimozione imamgine allegata se presente
+  if (character.image) {
+    //metodo async. Se c'è l'immagine fai cio per togliere dal database
+    //unlink => togli, cosa?
+    //character.image dalla path process.cwd() => current directory
+    //unita al "public" dalla join che mette / o \ a seconda del Sistema operativo
+
+    await fs.unlink(path.join(process.cwd(), "public", character.image));
+  }
   res.sendStatus(204);
 }
 
